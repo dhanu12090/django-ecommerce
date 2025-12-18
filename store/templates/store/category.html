@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ category.name }} - ShopEase{% endblock %}
+
+{% block content %}
+<button onclick="history.back()" class="btn btn-outline-primary mb-3">
+    ← Back
+</button>
+
+<h2 class="mb-4">{{ category.name }}</h2>
+
+<div class="row">
+    {% for product in products %}
+    <div class="col-md-3 mb-4">
+        <div class="card h-100">
+            <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}">
+
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title">{{ product.name }}</h5>
+                <p class="card-text">${{ product.price|floatformat:2 }}</p>
+
+                <a href="{% url 'add_to_cart' product.id %}" 
+                   class="btn btn-primary mt-auto">
+                   Add to Cart
+                </a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="alert alert-info">No products in this category.</div>
+    {% endfor %}
+</div>
+{% endblock %}

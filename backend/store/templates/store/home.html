@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+
+{% block title %}Home - ShopEase{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">All Products</h2>
+
+<h3 class="mb-3">Categories</h3>
+<div class="mb-4">
+    {% for category in categories %}
+        <a href="{% url 'category' category.slug %}" class="btn btn-outline-primary me-2 mb-2">
+            {{ category.name }}
+        </a>
+    {% endfor %}
+</div>
+
+{% for category in categories %}
+    <h4 class="mt-5">{{ category.name }}</h4>
+    <div class="position-relative">
+        <!-- Left arrow -->
+        <button class="btn btn-dark position-absolute top-50 start-0 translate-middle-y slider-btn prev-btn" data-target="slider-{{ category.id }}">
+            &#10094;
+        </button>
+
+        <!-- Slider -->
+        <div id="slider-{{ category.id }}" class="d-flex overflow-auto py-2 scroll-smooth category-slider">
+            {% for product in category.products.all|slice:":5" %}
+            <div class="card me-3 flex-shrink-0 product-card">
+                <img src="{{ product.image.url }}" class="card-img-top img-fluid" alt="{{ product.name }}">
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title text-truncate" title="{{ product.name }}">{{ product.name }}</h5>
+                    <p class="card-text mb-2">₹{{ product.price|floatformat:2 }}</p>
+                    <form class="add-to-cart-form mt-auto" data-id="{{ product.id }}">
+                        {% csrf_token %}
+                        <input type="hidden" name="product_id" value="{{ product.id }}">
+                        <input type="hidden" name="qty" value="1">
+                        <button type="submit" class="btn btn-primary btn-sm">Add to Cart</button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Right arrow -->
+        <button class="btn btn-dark position-absolute top-50 end-0 translate-middle-y slider-btn next-btn" data-target="slider-{{ category.id }}">
+            &#10095;
+        </button>
+    </div>
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Add to cart AJAX
+    $('.add-to-cart-form').submit(function(e) {
+        e.preventDefault();
+        const form = $(this);
+        const product_id = form.data('id');
+        $.ajax({
+            url: `/add-to-cart/${product_id}/`,
+            method: 'POST',
+            data: form.serialize(),
+            success: function(response) {
+                if(response.success) {
+                    alert(response.message);
+                    $('#cart-count').text(response.cart_count);
+                } else {
+                    alert('Failed to add to cart.');
+                }
+            },
+            error: function() {
+                alert('Error! Please try again.');
+            }
+        });
+    });
+
+    // Slider arrow functionality
+    $('.slider-btn').click(function() {
+        const targetId = $(this).data('target');
+        const slider = document.getElementById(targetId);
+        const scrollAmount = slider.clientWidth * 0.8; // scroll 80% of visible width
+        if ($(this).hasClass('next-btn')) {
+            slider.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+        } else {
+            slider.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+        }
+    });
+});
+</script>
+
+<style>
+/* Responsive product card */
+.product-card {
+    min-width: 280px;
+    max-width: 200px;
+    height: 420px;
+}
+.product-card img {
+    height: 280px;
+    object-fit: cover;
+}
+
+/* Tablet */
+@media (max-width: 992px) {
+    .product-card {
+        min-width: 160px;
+        max-width: 160px;
+        height: 300px;
+    }
+    .product-card img {
+        height: 150px;
+    }
+}
+
+/* Mobile */
+@media (max-width: 576px) {
+    .product-card {
+        min-width: 140px;
+        max-width: 140px;
+        height: 280px;
+    }
+    .product-card img {
+        height: 130px;
+    }
+}
+
+/* Hide scrollbar for all sliders */
+.category-slider::-webkit-scrollbar {
+    display: none;
+}
+.category-slider {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;      /* Firefox */
+    z-index: 1;                 /* Ensure arrows appear above */
+}
+
+/* Slider arrows */
+.slider-btn {
+    z-index: 20; /* Above slider */
+    width: 35px;
+    height: 50px;
+    opacity: 0.8;
+    border-radius: 5px;
+    background-color: rgba(0,0,0,0.5);
+    color: white;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.slider-btn:hover {
+    opacity: 1;
+}
+.prev-btn { left: -15px; }
+.next-btn { right: -15px; }
+</style>
+{% endblock %}

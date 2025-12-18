@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% block title %}Checkout{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    
+    <h2 class="mb-4">Checkout</h2>
+
+    {% if cart_items %}
+    <div class="card shadow-sm p-4">
+
+      <h2>Order Summary</h2>
+<div class="card p-3 mb-3">
+    {% for item in cart_items %}
+    <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+        <div>
+            <strong>{{ item.product.name }}</strong><br>
+            Price: ₹{{ item.product.price }} × {{ item.qty }}
+        </div>
+        <div>
+            ₹{{ item.line_total|floatformat:2 }}
+        </div>
+    </div>
+    {% empty %}
+    <p>Your cart is empty.</p>
+    {% endfor %}
+</div>
+
+<div class="d-flex justify-content-between align-items-center">
+    <strong>Total: ₹{{ total_price|floatformat:2 }}</strong>
+</div>
+        <!-- Buttons -->
+        <div class="d-flex justify-content-end mt-3 gap-3">
+            <a href="{% url 'cart' %}" class="btn btn-secondary">Back to Cart</a>
+            <a href="{% url 'place_order' %}" class="btn btn-success">Place Order</a>
+        </div>
+
+    </div>
+
+    {% else %}
+    <p>Your cart is empty. <a href="{% url 'home' %}">Go shopping</a></p>
+    {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }} - ShopEase{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6">
+        <img src="{{ product.image.url }}" class="img-fluid" alt="{{ product.name }}">
+    </div>
+    <div class="col-md-6">
+        <h2>{{ product.name }}</h2>
+        <p class="fs-4">${{ product.price|floatformat:2 }}</p>
+        <p>{{ product.description }}</p>
+        <button class="btn btn-primary add-to-cart-btn" data-id="{{ product.id }}">Add to Cart</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    $('.add-to-cart-btn').click(function() {
+        const product_id = $(this).data('id');
+        $.ajax({
+            url: `/add-to-cart/${product_id}/`,
+            method: 'GET',
+            success: function() {
+                // Update cart badge
+                $.getJSON("{% url 'cart' %}", function(data) {
+                    let totalQty = 0;
+                    for (let key in data.cart) {
+                        totalQty += parseInt(data.cart[key].qty);
+                    }
+                    $('#cart-count').text(totalQty);
+                });
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

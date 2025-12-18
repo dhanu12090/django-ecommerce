@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Your Cart{% endblock %}
+
+{% block content %}
+{% if user.is_authenticated %}
+    <a href="{% url 'home' %}" class="btn btn-success">Back</a>
+{% else %}
+    <a href="{% url 'login' %}?next=/checkout/" class="btn btn-warning">
+        Login to Checkout
+    </a>
+{% endif %}
+
+<div class="container py-4">
+  <h2>Your Cart</h2>
+  <div id="cart-feedback" class="mb-2"></div>
+
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Product</th>
+        <th>Price</th>
+        <th style="width:220px">Quantity</th>
+        <th>Line</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="cart-body">
+      {% for item in items %}
+      <tr data-pid="{{ item.product_id }}">
+        <td>
+          <img src="{{ item.image }}" alt="" style="height:60px; margin-right:8px;">
+          {{ item.name }}
+        </td>
+        <td>₹{{ item.price }}</td>
+        <td>
+          <div class="input-group">
+            <button class="btn btn-outline-secondary btn-decrease" data-pid="{{ item.product_id }}" {% if item.qty <= 1 %}disabled{% endif %}>−</button>
+
+            <input type="text" class="form-control text-center qty-input" data-pid="{{ item.product_id }}" value="{{ item.qty }}" style="max-width:60px;" />
+
+            <button class="btn btn-outline-secondary btn-increase" data-pid="{{ item.product_id }}" {% if item.stock and item.qty >= item.stock %}disabled{% endif %}>+</button>
+          </div>
+          {% if item.stock %}
+            <small class="text-muted">Stock: {{ item.stock }}</small>
+          {% endif %}
+        </td>
+        <td class="line-total">₹{{ item.line_total }}</td>
+        <td>
+          <form method="post" action="{% url 'remove_item' item.product_id %}">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-danger">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="d-flex justify-content-between align-items-center">
+    <div>
+      <a href="{% url 'home' %}" class="btn btn-outline-primary">Continue shopping</a>
+      <a href="{% url 'clear_cart' %}" class="btn btn-outline-secondary">Clear cart</a>
+    </div>
+    <div>
+      <strong>Total: </strong><span id="cart-total">₹{{ total }}</span>
+      <a href="{% url 'checkout' %}" class="btn btn-primary ms-3">Proceed to Checkout</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const csrftoken = (function() {
+  function getCookie(name) {
+    const v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+    return v ? v.pop() : '';
+  }
+  return getCookie('csrftoken');
+})();
+
+function showFeedback(text, type='info') {
+  const el = document.getElementById('cart-feedback');
+  el.textContent = text;
+  el.className = (type === 'error') ? 'alert alert-danger' : 'alert alert-info';
+  setTimeout(()=>{ el.textContent = ''; el.className=''; }, 3000);
+}
+
+async function changeQty(pid, action, qtyValue=null) {
+  const form = new FormData();
+  form.append('product_id', pid);
+  form.append('action', action);
+  if (action === 'set') form.append('qty', qtyValue);
+
+  const res = await fetch("{% url 'ajax_change_qty' %}", {
+    method: 'POST',
+    headers: {'X-CSRFToken': csrftoken},
+    body: form
+  });
+
+  if (!res.ok) {
+    showFeedback('Server error', 'error');
+    return;
+  }
+  const data = await res.json();
+  if (!data.success) {
+    showFeedback(data.message || 'Error', 'error');
+    return;
+  }
+
+  // Update DOM: qty input, line total, total, cart count, disable + if reached max
+  const row = document.querySelector(`tr[data-pid="${pid}"]`);
+  if (!row) return;
+
+  const qtyInput = row.querySelector('.qty-input');
+  const incBtn = row.querySelector('.btn-increase');
+  const decBtn = row.querySelector('.btn-decrease');
+  const lineTotalEl = row.querySelector('.line-total');
+  const newQty = data.qty;
+  qtyInput.value = newQty;
+
+  // Update line total + total
+  lineTotalEl.textContent = '₹' + parseFloat(data.line_total).toFixed(2);
+  document.getElementById('cart-total').textContent = '₹' + parseFloat(data.total).toFixed(2);
+
+  // Disable / enable buttons based on stock
+  if (data.reached_max) {
+    incBtn.disabled = true;
+  } else {
+    incBtn.disabled = false;
+  }
+  // disable dec when qty <= 1 (optional)
+  decBtn.disabled = (newQty <= 1);
+
+  // update cart count in page header if you have an element (optional)
+  const cartCountEls = document.querySelectorAll('.cart-count');
+  cartCountEls.forEach(el => el.textContent = data.cart_count);
+
+  return data;
+}
+
+
+// attach handlers
+document.addEventListener('click', function(e) {
+  if (e.target.matches('.btn-increase')) {
+    const pid = e.target.dataset.pid;
+    changeQty(pid, 'inc');
+  } else if (e.target.matches('.btn-decrease')) {
+    const pid = e.target.dataset.pid;
+    changeQty(pid, 'dec');
+  }
+});
+
+document.addEventListener('change', function(e) {
+  if (e.target.matches('.qty-input')) {
+    const pid = e.target.dataset.pid;
+    let val = parseInt(e.target.value || '0');
+    if (isNaN(val) || val < 0) val = 0;
+    changeQty(pid, 'set', val);
+  }
+});
+</script>
+
+{% endblock %}

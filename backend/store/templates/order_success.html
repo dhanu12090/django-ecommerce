@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-5">
+
+    <h2 class="text-center text-success">🎉 Order Placed Successfully!</h2>
+    <p class="text-center">Thank you for your order.</p>
+
+    <hr>
+
+    <h4>Order ID: {{ order.id }}</h4>
+    <p><strong> Name: </strong>{{ order.user_name }}</p>
+    <p><strong>Total Amount:</strong> ₹{{ order.total_amount }}</p>
+    <p><strong>Payment Method:</strong> {{ order.payment_method }}</p>
+    <p><strong>Status:</strong> {{ order.status }}</p>
+
+    <hr>
+
+    <h4>Ordered Items</h4>
+
+    <table class="table table-bordered mt-3">
+        <thead class="table-light">
+            <tr>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Quantity</th>
+                <th>Line Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order_items %}
+            <tr>
+                <td>{{ item.product_name }}</td>
+                <td>₹{{ item.price }}</td>
+                <td>{{ item.qty }}</td>
+                <td>₹{{ item.line_total }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="text-end">
+        <h5>Grand Total: ₹{{ order.total_amount }}</h5>
+    </div>
+
+    <div class="mt-4">
+            <a href="{% url 'generate_bill_pdf' order.id %}" class="btn btn-primary">
+                📄 Download PDF
+            </a>
+            <a href="{% url 'home' %}" class="btn btn-secondary">
+                🏠 Continue Shopping
+            </a>
+        </div>
+
+</div>
+{% endblock %}
